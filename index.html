@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixally Billing Calculator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f0ec;color:#1a1a1a;min-height:100vh;}
+
+/* ── TOP NAV ── */
+.top-nav{background:#1a1a1a;padding:0 1.5rem;display:flex;align-items:center;gap:0;}
+.nav-brand{font-size:13px;font-weight:500;color:#fff;padding:14px 0;margin-right:24px;white-space:nowrap;}
+.nav-brand span{color:#F5A623;}
+.nav-tab{padding:14px 16px;font-size:12px;font-weight:500;color:#888;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all .15s;}
+.nav-tab.active{color:#fff;border-bottom-color:#F5A623;}
+
+/* ── LAYOUT ── */
+.page{display:none;padding:1.5rem 1rem;max-width:680px;margin:0 auto;}
+.page.active{display:block;}
+.section-gap{display:flex;flex-direction:column;gap:12px;}
+
+/* ── COMMON COMPONENTS ── */
+.card{background:#fff;border:1px solid #e0e0e0;border-radius:12px;overflow:hidden;}
+.card-header{padding:12px 16px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;}
+.card-title{font-size:13px;font-weight:500;color:#1a1a1a;}
+.card-body{padding:12px 16px;}
+
+.sec-label{font-size:10px;font-weight:500;color:#aaa;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;}
+
+.plan-row{display:flex;gap:7px;}
+.plan-btn{flex:1;background:#fff;border:1.5px solid #e0e0e0;border-radius:9px;padding:9px 10px;cursor:pointer;text-align:left;transition:all .12s;}
+.plan-btn.sel{border-color:#1a1a1a;background:#f8f8f6;}
+.plan-btn-name{font-size:12px;font-weight:500;}
+.plan-btn-price{font-size:10px;color:#aaa;margin-top:1px;}
+
+.toggle-row{display:flex;gap:0;border:1px solid #ddd;border-radius:8px;overflow:hidden;width:fit-content;}
+.tog-btn{padding:7px 16px;font-size:11px;font-weight:500;border:none;background:#fff;color:#888;cursor:pointer;}
+.tog-btn:not(:last-child){border-right:1px solid #ddd;}
+.tog-btn.active{background:#1a1a1a;color:#fff;}
+.tog-btn.active.amber{background:#fff3e0;color:#b45309;}
+.tog-btn.active.blue{background:#e8f0fb;color:#185fa5;}
+
+.sl-wrap{display:flex;flex-direction:column;gap:5px;}
+.sl-head{display:flex;justify-content:space-between;align-items:center;}
+.sl-label{font-size:11px;font-weight:500;color:#888;text-transform:uppercase;letter-spacing:.06em;}
+.sl-val{font-size:13px;font-weight:500;color:#1a1a1a;}
+.sl-val small{font-size:10px;color:#aaa;font-weight:400;}
+input[type=range]{width:100%;accent-color:#F5A623;}
+.sl-ends{display:flex;justify-content:space-between;font-size:10px;color:#ccc;}
+.sl-divider{border-top:1px solid #f5f5f5;margin:2px 0;}
+
+.bk-row{display:flex;justify-content:space-between;align-items:flex-start;padding:5px 0;border-bottom:1px solid #f8f8f8;font-size:12px;}
+.bk-row:last-child{border-bottom:none;}
+.bk-lbl{color:#666;flex:1;padding-right:10px;line-height:1.5;}
+.bk-sub{font-size:10px;color:#bbb;display:block;margin-top:1px;}
+.bk-val{font-weight:500;white-space:nowrap;}
+.v-strike{text-decoration:line-through;color:#ccc;font-weight:400;}
+.v-red{color:#a32d2d;}
+.v-green{color:#2e7d32;}
+.v-orange{color:#b45309;}
+.v-blue{color:#185fa5;}
+.v-purple{color:#5b44d8;}
+.v-teal{color:#0f766e;}
+.v-big{font-size:15px;}
+.bk-divider{border-top:1.5px solid #e8e8e8;margin:3px 0;}
+.bk-section-head{font-size:10px;font-weight:500;color:#bbb;text-transform:uppercase;letter-spacing:.05em;padding:8px 0 2px;}
+
+.charge-bar{background:#1a1a1a;border-radius:10px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;}
+.cb-lbl{font-size:12px;color:#aaa;}
+.cb-sub{font-size:10px;color:#666;margin-top:2px;}
+.cb-val{font-size:24px;font-weight:500;color:#fff;}
+
+.note{background:#fffbf0;border:1px solid #fde68a;border-radius:9px;padding:10px 13px;font-size:11px;color:#78350f;line-height:1.6;}
+.note strong{font-weight:500;}
+
+.badge{display:inline-block;font-size:10px;font-weight:500;padding:2px 8px;border-radius:20px;}
+.badge-amber{background:#fff3e0;color:#b45309;border:1px solid #fcd38a;}
+.badge-blue{background:#e8f0fb;color:#185fa5;border:1px solid #85b7eb;}
+.badge-purple{background:#f0ebfe;color:#5b44d8;border:1px solid #c4b5fd;}
+.badge-teal{background:#f0fdf4;color:#0f766e;border:1px solid #86efac;}
+.badge-dark{background:#f8f8f6;color:#444;border:1px solid #e0e0e0;}
+
+/* ── PAGE 1: M→A SWITCH ── */
+.tl-track{display:flex;gap:3px;height:30px;border-radius:6px;overflow:hidden;margin-bottom:7px;}
+.tl-used{background:#f1ede9;color:#8c6a4a;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;transition:width .3s;}
+.tl-rem{background:#e8f5e9;color:#2e7d32;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;transition:width .3s;}
+.tl-legend{display:flex;gap:12px;flex-wrap:wrap;}
+.tl-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0;}
+
+/* ── PAGE 2: SCENARIOS ── */
+.scenario-tabs{display:flex;gap:6px;flex-wrap:wrap;}
+.sc-btn{padding:6px 12px;font-size:11px;border:1px solid #ddd;border-radius:7px;background:#fff;color:#555;cursor:pointer;white-space:nowrap;}
+.sc-btn.active{background:#e8f0fb;border-color:#4a90d9;color:#185fa5;font-weight:500;}
+
+/* ── PAGE 3: REFERRAL ── */
+.ref-case-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.ref-card{border-radius:10px;overflow:hidden;border:1px solid #e0e0e0;}
+.ref-card-head{padding:10px 13px;border-bottom:1px solid #eee;}
+.ref-card-body{padding:10px 13px;}
+.mo-row{display:grid;grid-template-columns:60px 80px 1fr 1fr;gap:6px;font-size:11px;padding:5px 0;border-bottom:1px solid #f8f8f8;align-items:center;}
+.mo-row:last-child{border-bottom:none;}
+.mo-head{font-weight:500;color:#aaa;font-size:10px;text-transform:uppercase;letter-spacing:.05em;}
+.mo-tag{display:inline-block;font-size:9px;font-weight:500;padding:1px 6px;border-radius:20px;}
+.mo-ref-a{background:#f0ebfe;color:#5b44d8;}
+.mo-ref-b{background:#f0fdf4;color:#0f766e;}
+.mo-base{background:#fff3e0;color:#b45309;}
+.mo-y2{background:#f1f5f9;color:#475569;}
+</style>
+</head>
+<body>
+
+<div class="top-nav">
+  <div class="nav-brand">Pixally <span>Billing</span></div>
+  <div class="nav-tab active" onclick="showPage(0)">Monthly → Annual Switch</div>
+  <div class="nav-tab" onclick="showPage(1)">All Billing Scenarios</div>
+  <div class="nav-tab" onclick="showPage(2)">Referral Discount</div>
+</div>
+
+<!-- ════════════════════════════════════ PAGE 1: M→A SWITCH ════════════════════════════════════ -->
+<div class="page active" id="page-0">
+<div class="section-gap">
+
+  <div style="padding-top:4px;">
+    <div style="font-size:15px;font-weight:500;margin-bottom:2px;">Monthly → Annual Switch</div>
+    <div style="font-size:12px;color:#888;">Option B blended pricing · 4.9 Direct flow (no warning popup)</div>
+  </div>
+
+  <!-- Plan -->
+  <div>
+    <div class="sec-label">Select plan</div>
+    <div class="plan-row" id="p1-plans"></div>
+  </div>
+
+  <!-- Sliders -->
+  <div class="card">
+    <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="sl-wrap">
+        <div class="sl-head">
+          <span class="sl-label">Months used on monthly (Year 1)</span>
+          <span class="sl-val"><span id="p1-mu-out">3</span> <small>of 12 months</small></span>
+        </div>
+        <input type="range" min="1" max="11" value="3" id="p1-mu" oninput="document.getElementById('p1-mu-out').textContent=this.value;p1Render()"/>
+        <div class="sl-ends"><span>1 month used</span><span>11 months used</span></div>
+      </div>
+      <div class="sl-divider"></div>
+      <div class="sl-wrap">
+        <div class="sl-head">
+          <span class="sl-label">Days remaining in current cycle</span>
+          <span class="sl-val"><span id="p1-days-out">15</span> <small>of 30 days</small></span>
+        </div>
+        <input type="range" min="1" max="30" value="15" id="p1-days" oninput="document.getElementById('p1-days-out').textContent=this.value;p1Render()"/>
+        <div class="sl-ends"><span>1 day left</span><span>30 days left</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">12-month timeline</span><span id="p1-tl-badge" class="badge badge-dark"></span></div>
+    <div class="card-body">
+      <div class="tl-track" id="p1-tl"></div>
+      <div class="tl-legend">
+        <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:#666;"><div class="tl-dot" style="background:#f1ede9;border:1px solid #d4b896;"></div>Used on monthly → full Y2 rate in blend</div>
+        <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:#666;"><div class="tl-dot" style="background:#e8f5e9;border:1px solid #97c459;"></div>Remaining → 50% off</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Breakdown -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">Price breakdown</span><span id="p1-plan-badge" class="badge badge-dark">Essentials</span></div>
+    <div class="card-body" id="p1-bk"></div>
+  </div>
+
+  <!-- Charge -->
+  <div class="charge-bar">
+    <div><div class="cb-lbl">Charged today</div><div class="cb-sub" id="p1-cb-sub"></div></div>
+    <div class="cb-val" id="p1-charge">$0.00</div>
+  </div>
+
+  <!-- Compare -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">How this compares</span></div>
+    <div class="card-body" id="p1-cmp"></div>
+  </div>
+
+  <div class="note" id="p1-note"></div>
+
+</div>
+</div>
+
+<!-- ════════════════════════════════════ PAGE 2: SCENARIOS ════════════════════════════════════ -->
+<div class="page" id="page-1">
+<div class="section-gap">
+
+  <div style="padding-top:4px;">
+    <div style="font-size:15px;font-weight:500;margin-bottom:2px;">All Billing Scenarios</div>
+    <div style="font-size:12px;color:#888;">All 4 cycle change combinations · Year 1 & Year 2+</div>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+    <div class="toggle-row">
+      <button class="tog-btn active amber" id="p2-y1-btn" onclick="p2SetYear(1)">Year 1 · 50% off</button>
+      <button class="tog-btn blue" id="p2-y2-btn" onclick="p2SetYear(2)">Year 2+ · full price</button>
+    </div>
+    <span style="font-size:11px;color:#aaa;" id="p2-year-note">First-year promotional pricing</span>
+  </div>
+
+  <div>
+    <div class="sec-label">Select plan</div>
+    <div class="plan-row" id="p2-plans"></div>
+  </div>
+
+  <div>
+    <div class="sec-label" style="margin-bottom:6px;">Scenario</div>
+    <div class="scenario-tabs">
+      <button class="sc-btn active" onclick="p2SetScenario(0)">Monthly → Annual</button>
+      <button class="sc-btn" onclick="p2SetScenario(1)">Annual → Monthly</button>
+      <button class="sc-btn" onclick="p2SetScenario(2)">Upgrade + Monthly → Annual</button>
+      <button class="sc-btn" onclick="p2SetScenario(3)">Upgrade + Annual → Monthly</button>
+    </div>
+  </div>
+
+  <div id="p2-upgrade-plan-wrap" style="display:none;">
+    <div class="sec-label">Upgrading to</div>
+    <div class="plan-row" id="p2-to-plans"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-body" style="display:flex;flex-direction:column;gap:10px;" id="p2-slider-area">
+      <!-- filled by JS -->
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title" id="p2-bk-title">Breakdown</span></div>
+    <div class="card-body" id="p2-bk"></div>
+  </div>
+
+  <div class="charge-bar">
+    <div><div class="cb-lbl" id="p2-charge-lbl">Charged today</div><div class="cb-sub" id="p2-cb-sub"></div></div>
+    <div class="cb-val" id="p2-charge">$0.00</div>
+  </div>
+
+  <div class="note" id="p2-note"></div>
+
+</div>
+</div>
+
+<!-- ════════════════════════════════════ PAGE 3: REFERRAL ════════════════════════════════════ -->
+<div class="page" id="page-2">
+<div class="section-gap">
+
+  <div style="padding-top:4px;">
+    <div style="font-size:15px;font-weight:500;margin-bottom:2px;">Referral Discount</div>
+    <div style="font-size:12px;color:#888;">55% off for months 1–3 (50% base + 10% on discounted) · then 50% months 4–12</div>
+  </div>
+
+  <div class="card">
+    <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <div class="badge badge-purple">Case A · 55% off (final)</div>
+        <div style="font-size:12px;color:#444;">$69 → $34.50 → <strong>$31.05</strong> <span style="font-size:10px;color:#aaa;">(50% then 10% off discounted)</span></div>
+      </div>
+      <div style="border-top:1px solid #f5f5f5;padding-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <div class="badge badge-teal">Months 1–3</div><span style="font-size:11px;color:#444;">Referral active · 55% off</span>
+        <div class="badge badge-amber" style="margin-left:8px;">Months 4–12</div><span style="font-size:11px;color:#444;">Standard Year 1 · 50% off</span>
+        <div class="badge badge-dark" style="margin-left:8px;">Month 13+</div><span style="font-size:11px;color:#444;">Full Y2 price</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <div class="toggle-row">
+      <button class="tog-btn active" id="p3-mo-btn" onclick="p3SetCycle('monthly')">Monthly</button>
+      <button class="tog-btn" id="p3-an-btn" onclick="p3SetCycle('annual')">Annual</button>
+    </div>
+    <span style="font-size:11px;color:#aaa;" id="p3-cycle-note">Billed each month</span>
+  </div>
+
+  <div>
+    <div class="sec-label">Select plan</div>
+    <div class="plan-row" id="p3-plans"></div>
+  </div>
+
+  <!-- Monthly result -->
+  <div id="p3-monthly-area">
+    <div class="card">
+      <div class="card-header"><span class="card-title" id="p3-mo-title">Essentials — Monthly Referral</span></div>
+      <div class="card-body" id="p3-mo-bk"></div>
+    </div>
+    <div class="charge-bar" style="margin-top:10px;">
+      <div><div class="cb-lbl">Month 1–3 charge</div><div class="cb-sub">Referral rate active</div></div>
+      <div class="cb-val" id="p3-mo-charge">$0.00</div>
+    </div>
+    <div style="background:#fff;border:1px solid #e0e0e0;border-radius:12px;overflow:hidden;margin-top:10px;">
+      <div class="card-header"><span class="card-title">Month-by-month</span></div>
+      <div class="card-body" id="p3-timeline"></div>
+    </div>
+  </div>
+
+  <!-- Annual result -->
+  <div id="p3-annual-area" style="display:none;">
+    <div class="card">
+      <div class="card-header"><span class="card-title" id="p3-an-title">Essentials — Annual Referral</span></div>
+      <div class="card-body" id="p3-an-bk"></div>
+    </div>
+    <div class="charge-bar" style="margin-top:10px;">
+      <div><div class="cb-lbl">Annual charge today</div><div class="cb-sub">Blended · 2 months free included</div></div>
+      <div class="cb-val" id="p3-an-charge">$0.00</div>
+    </div>
+    <div class="note" id="p3-an-note" style="margin-top:10px;"></div>
+  </div>
+
+</div>
+</div>
+
+<script>
+// ── DATA ──
+const PLANS = {
+  basic:      {name:'Basic',      y1:19.50, y2:39.00},
+  essentials: {name:'Essentials', y1:34.50, y2:69.00},
+  studio:     {name:'Studio',     y1:59.50, y2:119.00}
+};
+const ORDER = ['basic','essentials','studio'];
+
+function fmt(n){return '$'+n.toFixed(2);}
+function fmtAbs(n){return '$'+Math.abs(n).toFixed(2);}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function addMonths(d,n){const x=new Date(d);x.setMonth(x.getMonth()+n);return x;}
+function fd(d){return d.toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric'});}
+function fds(d){return d.toLocaleDateString('en-US',{day:'numeric',month:'short'});}
+function bkRow(lbl,val,cls,sub){return `<div class="bk-row"><span class="bk-lbl">${lbl}${sub?`<span class="bk-sub">${sub}</span>`:''}</span><span class="bk-val${cls?' '+cls:''}">${val}</span></div>`;}
+function bkDiv(){return '<div class="bk-divider"></div>';}
+function bkHead(t){return `<div class="bk-section-head">${t}</div>`;}
+
+// ── SHOW PAGE ──
+function showPage(n){
+  document.querySelectorAll('.page').forEach((p,i)=>p.classList.toggle('active',i===n));
+  document.querySelectorAll('.nav-tab').forEach((t,i)=>t.classList.toggle('active',i===n));
+}
+
+// ══════════════ PAGE 1: M→A SWITCH ══════════════
+let p1Plan = 'essentials';
+
+function p1BuildPlans(){
+  let h='';
+  ORDER.forEach(k=>{
+    const pl=PLANS[k];
+    h+=`<button class="plan-btn${k===p1Plan?' sel':''}" onclick="p1SelPlan('${k}')">
+      <div class="plan-btn-name">${pl.name}</div>
+      <div class="plan-btn-price">$${pl.y2}/mo full · $${pl.y1}/mo Y1</div>
+    </button>`;
+  });
+  document.getElementById('p1-plans').innerHTML=h;
+}
+function p1SelPlan(p){p1Plan=p;p1BuildPlans();p1Render();}
+
+function p1Render(){
+  const P=PLANS[p1Plan];
+  const mu=+document.getElementById('p1-mu').value;
+  const days=+document.getElementById('p1-days').value;
+  const discM=12-mu, fullM=mu;
+  const fullPortion=parseFloat((P.y2*(fullM/12)*10).toFixed(2));
+  const discPortion=parseFloat((P.y1*(discM/12)*10).toFixed(2));
+  const blended=parseFloat((fullPortion+discPortion).toFixed(2));
+  const credit=parseFloat((P.y1*(days/30)).toFixed(2));
+  const due=parseFloat((blended-credit).toFixed(2));
+  const charge=Math.max(due,0);
+  const creditBal=due<0?Math.abs(due):0;
+  const today=new Date();
+  const annualEnd=addMonths(today,12);
+  const discEnd=addMonths(today,discM);
+
+  // timeline
+  const usedW=(fullM/12*100).toFixed(1), remW=(discM/12*100).toFixed(1);
+  let tl='';
+  if(fullM>0) tl+=`<div class="tl-used" style="width:${usedW}%">${fullM}mo full</div>`;
+  if(discM>0) tl+=`<div class="tl-rem" style="width:${remW}%">${discM}mo 50%</div>`;
+  document.getElementById('p1-tl').innerHTML=tl;
+  document.getElementById('p1-tl-badge').textContent=`${mu} used · ${discM} at 50%`;
+  document.getElementById('p1-plan-badge').textContent=P.name;
+
+  // breakdown
+  let bk='';
+  bk+=bkHead('Months consumed');
+  bk+=bkRow(`${mu} month${mu>1?'s':''} already used on monthly`,`${mu} × months`,'v-red','Year 1 discount window consumed → charged at full Y2 rate in blend');
+  bk+=bkRow('Remaining discount window',`${discM} months at 50% off`,'v-green');
+  bk+=bkHead('Option B — blended annual');
+  bk+=bkRow(`${fullM} months at full Y2 rate (${fmt(P.y2)})`,fmt(fullPortion),'v-red',`${fmt(P.y2)} × ${fullM}/12 × 10 = ${fmt(P.y2)}×${(fullM/12).toFixed(4)}×10`);
+  bk+=bkRow(`${discM} months at 50% off (${fmt(P.y1)})`,fmt(discPortion),'v-green',`${fmt(P.y1)} × ${discM}/12 × 10 = ${fmt(P.y1)}×${(discM/12).toFixed(4)}×10`);
+  bk+=bkDiv();
+  bk+=bkRow('Blended annual total',fmt(blended),'v-big');
+  bk+=bkHead('Deductions');
+  bk+=bkRow(`Unused monthly credit (${days} of 30 days)`,`−${fmt(credit)}`,'v-green',`${fmt(P.y1)} × ${days}/30`);
+  bk+=bkDiv();
+  bk+=bkRow('Net amount',fmt(due),due<0?'v-green':'v-big');
+  if(creditBal>0) bk+=bkRow('Net negative → credit to next invoice',`+${fmt(creditBal)}`,'v-green');
+  bk+=bkHead('Key dates');
+  bk+=bkRow('Annual cycle starts',fd(today));
+  bk+=bkRow('50% discount active until',fd(discEnd),'v-green');
+  bk+=bkRow('Annual renewal date',fd(annualEnd));
+  bk+=bkRow('Year 2 full price from',fd(annualEnd),'v-red');
+  bk+=bkRow('Year 2 renewal amount',`${fmt(P.y2*10)}/yr`);
+  document.getElementById('p1-bk').innerHTML=bk;
+
+  document.getElementById('p1-charge').textContent=fmt(charge);
+  document.getElementById('p1-cb-sub').textContent=creditBal>0
+    ?`Net negative · ${fmt(creditBal)} credit to next invoice · Access starts today`
+    :`Annual: ${fds(today)} → ${fds(annualEnd)}`;
+
+  let cmp='';
+  cmp+=bkRow('Full price annual (no discount)',fmt(P.y2*10));
+  cmp+=bkRow('Pure Year 1 annual (switch at month 0)',fmt(P.y1*10));
+  cmp+=bkRow(`Blended annual (switched at month ${mu})`,fmt(blended),'v-big');
+  cmp+=bkRow('Stay monthly for 12 months',fmt(P.y1*12));
+  cmp+=bkDiv();
+  cmp+=bkRow('You save vs staying monthly',`+${fmt(P.y1*12-blended)}`,'v-green');
+  cmp+=bkRow('Extra cost vs switching at month 0',`+${fmt(blended-P.y1*10)}`,'v-red');
+  document.getElementById('p1-cmp').innerHTML=cmp;
+
+  const n=mu<=2?`Switching early (${mu} month${mu>1?'s':''} used) — most of your annual is still at 50% off. Blended price is close to the pure Year 1 annual price.`:mu>=9?`${mu} months already used. Most of your annual will be at the full Year 2 rate. Consider if annual still makes sense.`:`${mu} months used. ${discM} months remain at 50% off. The blend reflects exactly what you are entitled to.`;
+  document.getElementById('p1-note').innerHTML=`<strong>Summary:</strong> ${n} Year 2 full pricing applies at renewal on ${fd(annualEnd)}.`;
+}
+
+// ══════════════ PAGE 2: ALL SCENARIOS ══════════════
+let p2Year=1, p2Scenario=0, p2Plan='basic', p2ToPlan='essentials';
+
+function p2BuildPlans(){
+  const P=p2Year===1?{basic:{...PLANS.basic,p:PLANS.basic.y1},essentials:{...PLANS.essentials,p:PLANS.essentials.y1},studio:{...PLANS.studio,p:PLANS.studio.y1}}:{basic:{...PLANS.basic,p:PLANS.basic.y2},essentials:{...PLANS.essentials,p:PLANS.essentials.y2},studio:{...PLANS.studio,p:PLANS.studio.y2}};
+  let h='';
+  ORDER.forEach(k=>{
+    const pl=PLANS[k]; const price=p2Year===1?pl.y1:pl.y2;
+    h+=`<button class="plan-btn${k===p2Plan?' sel':''}" onclick="p2SelPlan('${k}')">
+      <div class="plan-btn-name">${pl.name}</div>
+      <div class="plan-btn-price">${fmt(price)}/mo</div>
+    </button>`;
+  });
+  document.getElementById('p2-plans').innerHTML=h;
+
+  const toWrap=document.getElementById('p2-upgrade-plan-wrap');
+  if(p2Scenario===2||p2Scenario===3){
+    toWrap.style.display='block';
+    const idx=ORDER.indexOf(p2Plan);
+    let th='';
+    for(let i=idx+1;i<ORDER.length;i++){
+      const k=ORDER[i]; const pl=PLANS[k]; const price=p2Year===1?pl.y1:pl.y2;
+      th+=`<button class="plan-btn${k===p2ToPlan?' sel':''}" onclick="p2SelToPlan('${k}')">
+        <div class="plan-btn-name">${pl.name}</div>
+        <div class="plan-btn-price">${fmt(price)}/mo</div>
+      </button>`;
+    }
+    document.getElementById('p2-to-plans').innerHTML=th||'<span style="font-size:12px;color:#aaa;padding:8px;">No higher plan available</span>';
+  } else {
+    toWrap.style.display='none';
+  }
+}
+
+function p2SelPlan(p){
+  p2Plan=p;
+  const idx=ORDER.indexOf(p);
+  if((p2Scenario===2||p2Scenario===3)&&ORDER.indexOf(p2ToPlan)<=idx){
+    p2ToPlan=ORDER[Math.min(idx+1,ORDER.length-1)];
+  }
+  p2BuildPlans();p2Render();
+}
+function p2SelToPlan(p){p2ToPlan=p;p2BuildPlans();p2Render();}
+
+function p2SetYear(y){
+  p2Year=y;
+  document.getElementById('p2-y1-btn').className='tog-btn'+(y===1?' active amber':'');
+  document.getElementById('p2-y2-btn').className='tog-btn'+(y===2?' active blue':'');
+  document.getElementById('p2-year-note').textContent=y===1?'First-year promotional pricing':'Full pricing — Year 2 onwards';
+  p2SetScenario(p2Scenario);
+}
+
+function p2SetScenario(n){
+  p2Scenario=n;
+  document.querySelectorAll('.sc-btn').forEach((b,i)=>b.classList.toggle('active',i===n));
+  const isUp=n===2||n===3;
+  const sliderArea=document.getElementById('p2-slider-area');
+  const isAnnual=n===1||n===3;
+  const max=isAnnual?365:30, val=isAnnual?180:15, unit=isAnnual?'days of 365':'days of 30';
+  const lbl=isAnnual?'Days remaining in annual cycle':'Days remaining in monthly cycle';
+  let slHtml=`<div class="sl-wrap">
+    <div class="sl-head"><span class="sl-label">${lbl}</span><span class="sl-val"><span id="p2-days-out">${val}</span> <small>${unit}</small></span></div>
+    <input type="range" min="1" max="${max}" value="${val}" id="p2-days" oninput="document.getElementById('p2-days-out').textContent=this.value;p2Render()"/>
+    <div class="sl-ends"><span>1 day left</span><span>${max} days left</span></div>
+  </div>`;
+  if(n===0&&p2Year===1){
+    slHtml=`<div class="sl-wrap">
+      <div class="sl-head"><span class="sl-label">Months used on monthly (Year 1)</span><span class="sl-val"><span id="p2-mu-out">3</span> <small>of 12 months</small></span></div>
+      <input type="range" min="1" max="11" value="3" id="p2-mu" oninput="document.getElementById('p2-mu-out').textContent=this.value;p2Render()"/>
+      <div class="sl-ends"><span>1 month</span><span>11 months</span></div>
+    </div>
+    <div class="sl-divider"></div>`+slHtml;
+  }
+  sliderArea.innerHTML=slHtml;
+  p2BuildPlans();p2Render();
+}
+
+function p2Render(){
+  const fp=PLANS[p2Plan];
+  const tp=PLANS[p2ToPlan]||fp;
+  const Y=p2Year;
+  const fpy=Y===1?fp.y1:fp.y2, tpy=Y===1?tp.y1:tp.y2;
+  const fpa=fpy*10, tpa=tpy*10;
+  const days=+(document.getElementById('p2-days')||{value:15}).value;
+  const mu=+(document.getElementById('p2-mu')||{value:3}).value;
+  const today=new Date();
+  let bk='', chargeVal=0, cbSub='', chargeLbl='Charged today', note='';
+
+  document.getElementById('p2-bk-title').textContent=['Monthly → Annual','Annual → Monthly','Upgrade + Monthly → Annual','Upgrade + Annual → Monthly'][p2Scenario];
+
+  if(p2Scenario===0){
+    // Monthly → Annual
+    const cycleStart=addDays(today,-(30-days));
+    const renewal=addMonths(today,12);
+    let blended=fpa, credit=parseFloat((fpy*(days/30)).toFixed(2));
+    let fullPortion=0, discPortion=fpa;
+    if(Y===1){
+      const fullM=mu, discM=12-mu;
+      fullPortion=parseFloat((fp.y2*(fullM/12)*10).toFixed(2));
+      discPortion=parseFloat((fp.y1*(discM/12)*10).toFixed(2));
+      blended=parseFloat((fullPortion+discPortion).toFixed(2));
+      bk+=bkHead('Option B blended (Year 1)');
+      bk+=bkRow(`${fullM} months full Y2 rate (${fmt(fp.y2)})`,fmt(fullPortion),'v-red',`${fmt(fp.y2)} × ${fullM}/12 × 10`);
+      bk+=bkRow(`${discM} months 50% off (${fmt(fp.y1)})`,fmt(discPortion),'v-green',`${fmt(fp.y1)} × ${discM}/12 × 10`);
+      bk+=bkDiv();
+      bk+=bkRow('Blended annual',fmt(blended),'v-big');
+    } else {
+      bk+=bkHead('Simple annual (Year 2+)');
+      bk+=bkRow(`${fp.name} annual price (×10 months)`,fmt(fpa),'v-big');
+    }
+    bk+=bkHead('Deductions');
+    bk+=bkRow(`Unused monthly credit (${days}/30 days)`,`−${fmt(credit)}`,'v-green');
+    bk+=bkDiv();
+    const due=blended-credit;
+    chargeVal=Math.max(due,0);
+    bk+=bkRow('Net amount',fmt(due),due<0?'v-green':'v-big');
+    if(due<0) bk+=bkRow('Credit to next invoice',`+${fmtAbs(due)}`,'v-green');
+    bk+=bkHead('Key dates');
+    bk+=bkRow('Annual cycle starts',fd(today));
+    bk+=bkRow('Annual renewal',fd(renewal));
+    bk+=bkRow(`Year ${Y===1?2:2}+ renewal amount`,fmt(fp.y2*10)+'/yr',Y===1?'v-red':'');
+    cbSub=`Annual: ${fds(today)} → ${fds(renewal)}`;
+    note=`Annual = monthly × 10 (2 months free). Unused ${days} days credited. ${Y===1?`Option B blended applied for ${mu} months used.`:'Full Year 2 annual price.'}`;
+
+  } else if(p2Scenario===1){
+    // Annual → Monthly
+    const renewal=addDays(today,days);
+    const cycleStart=addDays(today,-(365-days));
+    const r2=addDays(renewal,30), r3=addDays(renewal,60);
+    const switchAmt=Y===1?fp.y2:fp.y2;
+    bk+=bkRow('Charge today','$0.00');
+    bk+=bkRow('Refund today','$0.00 — no refund for unused annual days');
+    bk+=bkDiv();
+    bk+=bkRow('Annual access continues until',fd(renewal),'v-orange');
+    bk+=bkRow('Switch to monthly on',fd(renewal),'v-orange');
+    bk+=bkRow(`First monthly charge (${fds(renewal)})`,fmt(switchAmt)+'/month','v-big');
+    if(Y===1) bk+=bkRow('⚠ Year-2 full price at switch',fmt(fp.y2)+'/month','v-red');
+    bk+=bkRow('2nd monthly renewal',fd(r2));
+    bk+=bkRow('3rd monthly renewal',fd(r3));
+    chargeVal=0; chargeLbl='Charged today';
+    cbSub=`Annual access until ${fds(renewal)} · First monthly on ${fds(renewal)}`;
+    note=`Annual → Monthly is always scheduled — never immediate. No refund for unused annual days. Access continues until ${fd(renewal)}.${Y===1?` Annual cycle ends after Year 1, so monthly charges from ${fd(renewal)} are at Year-2 full price: ${fmt(fp.y2)}/month.`:''}`;
+
+  } else if(p2Scenario===2){
+    // Upgrade + Monthly → Annual
+    const cycleStart=addDays(today,-(30-days));
+    const renewal=addMonths(today,12);
+    const credit=parseFloat((fpy*(days/30)).toFixed(2));
+    let blended=tpa;
+    if(Y===1){
+      const fullM=mu, discM=12-mu;
+      const fp2=parseFloat((tp.y2*(fullM/12)*10).toFixed(2));
+      const dp2=parseFloat((tp.y1*(discM/12)*10).toFixed(2));
+      blended=parseFloat((fp2+dp2).toFixed(2));
+      bk+=bkHead(`Option B blended for ${tp.name} (Year 1)`);
+      bk+=bkRow(`${fullM} months full Y2 rate (${fmt(tp.y2)})`,fmt(fp2),'v-red',`${fmt(tp.y2)} × ${fullM}/12 × 10`);
+      bk+=bkRow(`${discM} months 50% off (${fmt(tp.y1)})`,fmt(dp2),'v-green',`${fmt(tp.y1)} × ${discM}/12 × 10`);
+      bk+=bkDiv();
+      bk+=bkRow(`${tp.name} blended annual`,fmt(blended),'v-big');
+    } else {
+      bk+=bkHead(`${tp.name} annual (Year 2+)`);
+      bk+=bkRow(`${tp.name} annual (×10)`,fmt(tpa),'v-big');
+    }
+    bk+=bkHead('Deductions');
+    bk+=bkRow(`Unused ${fp.name} monthly credit (${days}/30)`,`−${fmt(credit)}`,'v-green');
+    bk+=bkDiv();
+    const due=blended-credit; chargeVal=Math.max(due,0);
+    bk+=bkRow('Net amount',fmt(due),due<0?'v-green':'v-big');
+    if(due<0) bk+=bkRow('Credit to next invoice',`+${fmtAbs(due)}`,'v-green');
+    bk+=bkHead('Key dates');
+    bk+=bkRow(`${tp.name} access from`,fd(today));
+    bk+=bkRow('Annual renewal',fd(renewal));
+    bk+=bkRow('Year 2 renewal amount',fmt(tp.y2*10)+'/yr',Y===1?'v-red':'');
+    cbSub=`${tp.name} access immediate · Annual: ${fds(today)} → ${fds(renewal)}`;
+    note=`Single transaction. ${tp.name} features unlock immediately. ${Y===1?'Option B blended applied.':'Full Year 2 annual price.'}`;
+
+  } else if(p2Scenario===3){
+    // Upgrade + Annual → Monthly
+    const renewal=addDays(today,days);
+    const cycleStart=addDays(today,-(365-days));
+    const oldPerDay=fpa/365, newPerDay=tpa/365;
+    const oldCredit=parseFloat((oldPerDay*days).toFixed(2));
+    const newDebit=parseFloat((newPerDay*days).toFixed(2));
+    const due=parseFloat((newDebit-oldCredit).toFixed(2));
+    chargeVal=Math.max(due,0);
+    const r2=addDays(renewal,30), r3=addDays(renewal,60);
+    const switchAmt=Y===1?tp.y2:tp.y2;
+    bk+=bkHead('Upgrade proration (annual basis)');
+    bk+=bkRow(`${tp.name} annual cost for ${days} remaining days`,fmt(newDebit),'',`${fmt(tpa)} ÷ 365 × ${days}`);
+    bk+=bkRow(`${fp.name} unused annual credit`,`−${fmt(oldCredit)}`,'v-green',`${fmt(fpa)} ÷ 365 × ${days}`);
+    bk+=bkDiv();
+    bk+=bkRow('Upgrade charge today',fmt(chargeVal),'v-big');
+    bk+=bkRow(`${tp.name} access from`,fd(today));
+    bk+=bkHead('Scheduled — Annual → Monthly');
+    bk+=bkRow('Annual cycle ends / switch date',fd(renewal),'v-orange');
+    bk+=bkRow(`First monthly charge (${fds(renewal)})`,fmt(switchAmt)+'/month','v-big');
+    if(Y===1) bk+=bkRow('⚠ Year-2 full price at switch',fmt(tp.y2)+'/month','v-red');
+    bk+=bkRow('2nd monthly renewal',fd(r2));
+    bk+=bkRow('3rd monthly renewal',fd(r3));
+    cbSub=`${tp.name} immediate · Monthly switch on ${fds(renewal)}`;
+    chargeLbl='Upgrade charge today';
+    note=`Upgrade fires immediately at annual proration rates. Annual → Monthly switch is separately scheduled at ${fd(renewal)}.${Y===1?` Monthly charges from ${fd(renewal)} are at Year-2 full price.`:''}`;
+  }
+
+  document.getElementById('p2-bk').innerHTML=bk;
+  document.getElementById('p2-charge').textContent=fmt(chargeVal);
+  document.getElementById('p2-cb-sub').textContent=cbSub;
+  document.getElementById('p2-charge-lbl').textContent=chargeLbl;
+  document.getElementById('p2-note').innerHTML=`<strong>Note:</strong> ${note}`;
+}
+
+// ══════════════ PAGE 3: REFERRAL ══════════════
+let p3Plan='essentials', p3Cycle='monthly';
+
+function p3BuildPlans(){
+  let h='';
+  ORDER.forEach(k=>{
+    const pl=PLANS[k];
+    h+=`<button class="plan-btn${k===p3Plan?' sel':''}" onclick="p3SelPlan('${k}')">
+      <div class="plan-btn-name">${pl.name}</div>
+      <div class="plan-btn-price">$${pl.y2}/mo full</div>
+    </button>`;
+  });
+  document.getElementById('p3-plans').innerHTML=h;
+}
+function p3SelPlan(p){p3Plan=p;p3Render();}
+function p3SetCycle(c){
+  p3Cycle=c;
+  document.getElementById('p3-mo-btn').className='tog-btn'+(c==='monthly'?' active':'');
+  document.getElementById('p3-an-btn').className='tog-btn'+(c==='annual'?' active':'');
+  document.getElementById('p3-cycle-note').textContent=c==='monthly'?'Billed each month':'Annual = monthly × 10 · Blended proration';
+  document.getElementById('p3-monthly-area').style.display=c==='monthly'?'block':'none';
+  document.getElementById('p3-annual-area').style.display=c==='annual'?'block':'none';
+  p3Render();
+}
+function p3Render(){
+  const P=PLANS[p3Plan];
+  const refRate=parseFloat((P.y2*0.45).toFixed(2));  // 55% off = ×0.45
+  const baseRate=parseFloat((P.y1).toFixed(2));       // 50% off = y1
+  const fullRate=P.y2;
+
+  if(p3Cycle==='monthly'){
+    document.getElementById('p3-mo-title').textContent=`${P.name} — Monthly Referral Pricing`;
+    document.getElementById('p3-mo-charge').textContent=fmt(refRate);
+    const yr1Total=parseFloat((refRate*3+baseRate*9).toFixed(2));
+    const yr1NoRef=parseFloat((baseRate*12).toFixed(2));
+    const yr1Full=parseFloat((fullRate*12).toFixed(2));
+    let bk='';
+    bk+=bkRow('Full price',fmt(fullRate)+'/mo','v-strike');
+    bk+=bkRow('50% base discount',fmt(P.y1)+'/mo');
+    bk+=bkRow('Extra 10% off discounted price',`−${fmt(parseFloat((P.y1*0.10).toFixed(2)))}/mo`,'v-green');
+    bk+=bkDiv();
+    bk+=bkRow('Month 1–3 referral price',fmt(refRate)+'/mo','v-big v-purple');
+    bk+=bkRow('Month 4–12 standard price',fmt(baseRate)+'/mo','v-orange');
+    bk+=bkRow('Month 13+ full price',fmt(fullRate)+'/mo');
+    bk+=bkDiv();
+    bk+=bkHead('Year 1 totals');
+    bk+=bkRow('Without referral (50% off × 12mo)',fmt(yr1NoRef));
+    bk+=bkRow('With referral',fmt(yr1Total),'v-purple');
+    bk+=bkRow('Extra saved via referral',`+${fmt(yr1NoRef-yr1Total)}`,'v-green');
+    document.getElementById('p3-mo-bk').innerHTML=bk;
+
+    // Timeline
+    let rows='<div class="mo-row mo-head"><div>Month</div><div>Phase</div><div>You pay</div><div>vs no referral</div></div>';
+    for(let m=1;m<=13;m++){
+      const isRef=m<=3, isBase=m>=4&&m<=12, isY2=m===13;
+      const lbl=isY2?'13+ (Y2)':'Month '+m;
+      const tag=isRef?`<span class="mo-tag mo-ref-a">Referral</span>`:isBase?`<span class="mo-tag mo-base">Base</span>`:`<span class="mo-tag mo-y2">Full</span>`;
+      const pay=isRef?fmt(refRate):isBase?fmt(baseRate):fmt(fullRate);
+      const vs=isRef?`<span style="color:#2e7d32;font-size:11px;">save ${fmt(baseRate-refRate)}</span>`:`<span style="color:#aaa;font-size:11px;">same</span>`;
+      rows+=`<div class="mo-row"><div style="color:#666;">${lbl}</div><div>${tag}</div><div style="font-weight:500;color:${isRef?'#5b44d8':'#333'};">${pay}</div><div>${vs}</div></div>`;
+    }
+    document.getElementById('p3-timeline').innerHTML=rows;
+
+  } else {
+    document.getElementById('p3-an-title').textContent=`${P.name} — Annual Referral Pricing`;
+    // Blended annual: 3/12 × 10 at referral rate + 9/12 × 10 at base rate
+    const refPortion=parseFloat((refRate*(3/12)*10).toFixed(3));
+    const basePortion=parseFloat((baseRate*(9/12)*10).toFixed(3));
+    const blendedAnnual=parseFloat((refPortion+basePortion).toFixed(2));
+    const annualNoRef=parseFloat((baseRate*10).toFixed(2));
+    const annualFull=parseFloat((fullRate*10).toFixed(2));
+    document.getElementById('p3-an-charge').textContent=fmt(blendedAnnual);
+    let bk='';
+    bk+=bkHead('Blended annual calculation');
+    bk+=bkRow(`Referral portion: ${fmt(refRate)} × 3/12 × 10`,fmt(refPortion),'v-purple',`3 referral months of 12 → 2.5 chargeable months`);
+    bk+=bkRow(`Base portion: ${fmt(baseRate)} × 9/12 × 10`,fmt(basePortion),'v-orange',`9 base months of 12 → 7.5 chargeable months`);
+    bk+=bkDiv();
+    bk+=bkRow('Blended annual charge',fmt(blendedAnnual),'v-big');
+    bk+=bkHead('How this compares');
+    bk+=bkRow('Full annual (no discount)',fmt(annualFull));
+    bk+=bkRow('Year 1 annual (no referral)',fmt(annualNoRef));
+    bk+=bkRow('With referral',fmt(blendedAnnual),'v-purple');
+    bk+=bkRow('Extra saved via referral',`+${fmt(annualNoRef-blendedAnnual)}`,'v-green');
+    document.getElementById('p3-an-bk').innerHTML=bk;
+
+    const perMo=(blendedAnnual/12).toFixed(2);
+    document.getElementById('p3-an-note').innerHTML=`<strong>Annual per month equivalent: $${perMo}/mo</strong> · Renews at full price ${fmt(annualFull)}/yr from Year 2. Blended formula: referral months ÷ 12 × 10 + base months ÷ 12 × 10.`;
+  }
+}
+
+// ── INIT ──
+function init(){
+  p1BuildPlans(); p1Render();
+  p2SetYear(1); p2SetScenario(0);
+  p3BuildPlans(); p3Render();
+}
+init();
+</script>
+</body>
+</html>
